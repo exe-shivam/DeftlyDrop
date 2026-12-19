@@ -588,6 +588,13 @@ async def signaling(websocket: WebSocket):
             await _send_json_safe(websocket, {"type": "error", "code": "invalid-token", "message": "Claim token is missing or malformed."})
             await websocket.close(code=_CLOSE_INVALID_REGISTER)
             return
+        ticket = first.get("ticket")
+        if ticket is not None:
+            from api.governance import verify_room_ticket
+            if not isinstance(ticket, str) or verify_room_ticket(ticket, candidate_id) is None:
+                await _send_json_safe(websocket, {"type": "error", "code": "invalid-ticket", "message": "Managed room ticket is invalid or expired."})
+                await websocket.close(code=_CLOSE_INVALID_REGISTER)
+                return
         outcome, displaced = await _REGISTRY.register(candidate_id, token, websocket)
         if outcome == _REGISTER_TAKEN:
             # Someone else owns this id. Reject the newcomer, never the owner: see
