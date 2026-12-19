@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DeftlyDrop · Managed Workspaces</title>
+  <meta name="description" content="DeftlyDrop Managed Workspaces: governance, quotas, templates, analytics, and audit logs.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/svg+xml" href="/assets/deftlydrop.svg?v=__APP_VERSION__">
+  <link rel="stylesheet" href="/css/workspace.css?v=__APP_VERSION__">
+  <script src="/js/theme.js?v=__APP_VERSION__"></script>
+  <script type="module" src="/js/workspace/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <img src="/assets/deftlydrop.svg" alt="" width="28" height="28">
+        <span>DeftlyDrop</span>
+        <span class="badge">Workspace</span>
+      </a>
+      <nav class="top-actions" aria-label="Workspace navigation">
+        <a class="btn ghost" href="/">Private P2P Room</a>
+        <button type="button" class="btn ghost" id="ws-theme-btn">Theme</button>
+        <button type="button" class="btn ghost" id="logout-btn" hidden>Sign out</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- Auth Panel -->
+    <section id="auth-section" class="card auth-card">
+      <h1>DeftlyDrop Workspaces</h1>
+      <p class="muted">Optional team governance, quotas, expiration policies, and audit trails. Private P2P transfers remain zero-account on <a href="/">the main page</a>.</p>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab active" id="tab-login" role="tab" aria-selected="true">Sign in</button>
+        <button type="button" class="tab" id="tab-register" role="tab" aria-selected="false">Create account</button>
+      </div>
+      <form id="auth-form" class="stack">
+        <label class="field">
+          <span>Email</span>
+          <input type="email" id="auth-email" required autocomplete="email" placeholder="you@company.com">
+        </label>
+        <label class="field" id="auth-name-wrap" hidden>
+          <span>Display name</span>
+          <input type="text" id="auth-name" maxlength="80" placeholder="Shivam Jaiswal">
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input type="password" id="auth-password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters">
+        </label>
+        <p id="auth-error" class="error-text" role="alert" hidden></p>
+        <button type="submit" class="btn primary" id="auth-submit">Sign in</button>
+      </form>
+    </section>
+
+    <!-- Dashboard -->
+    <section id="dash-section" class="dash" hidden>
+      <div class="dash-header">
+        <div>
+          <h1 id="user-greeting">Workspace Console</h1>
+          <p class="muted" id="user-email"></p>
+        </div>
+        <div class="ws-controls">
+          <label class="sr-only" for="ws-select">Active workspace</label>
+          <select id="ws-select" class="select"></select>
+          <button type="button" class="btn primary" id="new-ws-btn">+ New Workspace</button>
+        </div>
+      </div>
+
+      <div id="empty-ws" class="card empty-state" hidden>
+        <h2>No workspaces yet</h2>
+        <p class="muted">Create your first workspace to manage team members, quotas, transfer templates, and audit logs.</p>
+      </div>
+
+      <div id="ws-content" hidden>
+        <div class="grid-metrics">
+          <article class="card metric">
+            <span class="metric-label">Completed Transfers</span>
+            <strong class="metric-value" id="m-transfers">0</strong>
+          </article>
+          <article class="card metric">
+            <span class="metric-label">Active Managed Rooms</span>
+            <strong class="metric-value" id="m-rooms">0</strong>
+          </article>
+          <article class="card metric">
+            <span class="metric-label">Workspace Quota Used</span>
+            <strong class="metric-value" id="m-quota">0 B</strong>
+          </article>
+          <article class="card metric">
+            <span class="metric-label">Your Role</span>
+            <strong class="metric-value" id="m-role">—</strong>
+          </article>
+        </div>
+
+        <div class="grid-two">
+          <!-- Managed Rooms -->
+          <section class="card">
+            <h2>Launch Managed Room</h2>
+            <form id="room-form" class="stack">
+              <label class="field">
+                <span>Room label</span>
+                <input type="text" id="room-label" maxlength="120" placeholder="Client Deliverable Q4">
+              </label>
+              <div class="row-two">
+                <label class="field">
+                  <span>Recipient mode</span>
+                  <select id="room-mode" class="select">
+                    <option value="anyone">Anyone with link</option>
+                    <option value="single_use">Single-use (1 download)</option>
+                    <option value="authenticated">Authenticated members</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Expires in (hours)</span>
+                  <input type="number" id="room-hours" min="1" max="720" value="24">
+                </label>
+              </div>
+              <button type="submit" class="btn primary">Create Encrypted Room</button>
+            </form>
+            <div id="room-launch-box" class="launch-box" hidden>
+              <p><strong>Room ready:</strong> <code id="launch-room-id"></code></p>
+              <a id="launch-room-link" class="btn primary" href="/">Open Encrypted Room</a>
+            </div>
+            <h3>Recent Managed Rooms</h3>
+            <ul id="rooms-list" class="list"></ul>
+          </section>
+
+          <!-- Members & Invitations -->
+          <section class="card">
+            <h2>Team &amp; Invitations</h2>
+            <form id="invite-form" class="row-inline">
+              <input type="email" id="invite-email" required placeholder="teammate@company.com">
+              <select id="invite-role" class="select">
+                <option value="member">Member</option>
+                <option value="admin">Admin</option>
+                <option value="viewer">Viewer</option>
+              </select>
+              <button type="submit" class="btn primary">Invite</button>
+            </form>
+            <div id="invite-token-box" class="launch-box" hidden>
+              <p class="muted">Share this one-time invitation token with your teammate:</p>
+              <code id="invite-token-val"></code>
+            </div>
+            <ul id="members-list" class="list"></ul>
+          </section>
+        </div>
+
+        <div class="grid-two">
+          <!-- Webhooks -->
+          <section class="card">
+            <h2>SSRF-Protected Webhooks</h2>
+            <form id="webhook-form" class="row-inline">
+              <input type="url" id="webhook-url" required placeholder="https://hooks.example.com/deftlydrop">
+              <button type="submit" class="btn primary">Add Webhook</button>
+            </form>
+            <ul id="webhooks-list" class="list"></ul>
+          </section>
+
+          <!-- Audit Log -->
+          <section class="card">
+            <h2>Administrator Audit Log</h2>
+            <ul id="audit-list" class="list"></ul>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- New Workspace Modal -->
+    <dialog id="ws-modal" class="modal">
+      <form id="ws-modal-form" class="stack">
+        <h2>Create Workspace</h2>
+        <label class="field">
+          <span>Workspace name</span>
+          <input type="text" id="new-ws-name" required minlength="2" maxlength="80" placeholder="Deftly Solutions">
+        </label>
+        <label class="field">
+          <span>URL slug</span>
+          <input type="text" id="new-ws-slug" required minlength="3" maxlength="48" pattern="[a-z0-9-]+" placeholder="deftly-solutions">
+        </label>
+        <div class="row-inline">
+          <button type="button" class="btn ghost" id="ws-modal-cancel">Cancel</button>
+          <button type="submit" class="btn primary">Create</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+</body>
+</html>
