@@ -396,6 +396,95 @@ async def record_transfer_metadata(
     return {"transfer_id": transfer_id, "status": payload.status}
 
 
+class QuotaCheckRequest(BaseModel):
+    bytes_requested: int = Field(..., ge=0, le=100 * 1024**3)
+
+
+@router.get("/workspaces/{workspace_id}/quota")
+async def get_workspace_quota(workspace_id: str, user: AuthUser = Depends(require_user)):
+    """Return current workspace and caller quota usage."""
+    require_workspace_role(workspace_id, user, "viewer")
+    return {"quota": get_quota_usage(workspace_id, user.id)}
+
+
+@router.post("/workspaces/{workspace_id}/quota/check")
+async def check_quota_preflight(
+    workspace_id: str,
+    payload: QuotaCheckRequest,
+    user: AuthUser = Depends(require_user),
+):
+    """Preflight check whether a transfer of `bytes_requested` fits within policy and quotas."""
+    require_workspace_role(workspace_id, user, "member")
+    with get_conn() as conn:
+        ws = conn.execute(
+            "SELECT max_file_bytes FROM workspaces WHERE id = ?",
+            (workspace_id,),
+        ).fetchone()
+    quota = get_quota_usage(workspace_id, user.id)
+    reasons: list[str] = []
+    if payload.bytes_requested > ws["max_file_bytes"]:
+        reasons.append("exceeds_max_file_bytes")
+    if quota["workspace_used_bytes"] + payload.bytes_requested > quota["workspace_quota_bytes"]:
+        reasons.append("exceeds_workspace_quota")
+    if quota["user_used_bytes"] + payload.bytes_requested > quota["user_quota_bytes"]:
+        reasons.append("exceeds_user_quota")
+    return {"allowed": len(reasons) == 0, "reasons": reasons, "quota": quota}
+
+
+@router.post("/workspaces/{workspace_id}/rooms/expire-stale")
+async def expire_stale_rooms(
+    workspace_id: str,
+    request: Request,
+    user: AuthUser = Depends(require_user),
+):
+    """Transition all active rooms past their expiry timestamp to 'expired'."""
+    require_workspace_role(workspace_id, user, "admin")
+    now = time.time()
+    with get_conn() as conn:
+        cur = conn.execute(
+            "UPDATE managed_rooms SET status = 'expired' WHERE workspace_id = ? AND status = 'active' AND expires_at < ?",
+            (workspace_id, now),
+        )
+        expired_count = cur.rowcount
+    if expired_count:
+        record_audit_event(
+            action="room.stale_expired",
+            workspace_id=workspace_id,
+            actor_id=user.id,
+            target_type="workspace",
+            target_id=workspace_id,
+            ip_address=_client_ip(request),
+            details={"expired_count": expired_count},
+        )
+    return {"expired_count": expired_count}
+
+
+@router.delete("/workspaces/{workspace_id}/templates/{template_id}")
+async def delete_template(
+    workspace_id: str,
+    template_id: str,
+    request: Request,
+    user: AuthUser = Depends(require_user),
+):
+    require_workspace_role(workspace_id, user, "admin")
+    with get_conn() as conn:
+        cur = conn.execute(
+            "DELETE FROM transfer_templates WHERE id = ? AND workspace_id = ?",
+            (template_id, workspace_id),
+        )
+    if cur.rowcount == 0:
+        raise HTTPException(status_code=404, detail="Template not found.")
+    record_audit_event(
+        action="governance.template_deleted",
+        workspace_id=workspace_id,
+        actor_id=user.id,
+        target_type="template",
+        target_id=template_id,
+        ip_address=_client_ip(request),
+    )
+    return {"status": "deleted"}
+
+
 @router.get("/rooms/{room_id}/share-info")
 async def get_public_share_info(room_id: str):
     """Public share-page metadata for a managed room (no auth required, zero secrets exposed)."""
