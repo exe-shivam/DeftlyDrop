@@ -8,6 +8,7 @@ from api.auth import bootstrap_admin_from_env, router as auth_router
 from api.db import init_db
 from api.governance import configure_tickets, router as governance_router
 from api.middleware import RequestContextAndSecurityMiddleware
+from api.ratelimit import RateLimitMiddleware
 from api.signaling import router as signaling_router, registry_stats
 from api.webhooks import router as webhooks_router
 from api.workspaces import router as workspaces_router
@@ -56,6 +57,7 @@ init_db()
 bootstrap_admin_from_env()
 configure_tickets(SECRET_KEY)
 
+app.add_middleware(RateLimitMiddleware)
 app.add_middleware(RequestContextAndSecurityMiddleware)
 
 # The signaling socket signs TURN credentials and reports the version on 'registered'.
