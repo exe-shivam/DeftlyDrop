@@ -282,9 +282,19 @@ def _env_ip(name: str) -> Optional[str]:
         raise RuntimeError(f"{name}={raw!r} is not an IP address literal.") from None
 
 
+def _clamp_turn_ttl(raw_ttl: int) -> int:
+    """Clamp TURN credential TTL to a safe operational range (60s..86400s)."""
+    return max(60, min(int(raw_ttl), 86400))
+
+
 # Read once at import: a typo should stop the server at startup, not surface later as
 # broken TURN for every client.
-_TURN_TTL_SECONDS = int(os.getenv("FILESYNC_TURN_TTL_SECONDS", "3600"))
+_TURN_TTL_SECONDS = _clamp_turn_ttl(int(os.getenv("FILESYNC_TURN_TTL_SECONDS", "3600")))
+_ALLOWED_WS_ORIGINS = frozenset(
+    o.strip().rstrip("/").lower()
+    for o in os.getenv("DEFTLYDROP_ALLOWED_WS_ORIGINS", "").split(",")
+    if o.strip()
+)
 _TURN_HOST = os.getenv("TURN_HOST") or None   # default: the host the client connected to
 _TURN_PORT = _env_port("TURN_PORT", 3478)
 # Public IP for relay candidates; overrides the per-recipient Host-header address.
@@ -334,6 +344,8 @@ def _ice_config(ws: WebSocket, peer_id: str) -> dict:
         # can still connect directly or over its own STUN servers.
         return {"iceServers": [], "ttl": ttl}
     h = _url_host(host)
+    ttl = _clamp_turn_ttl(ttl)
+    expires_at = int(time.time()) + ttl
     username, credential = _turn_credentials(peer_id, ttl)
     turn_urls = [f"turn:{h}:{_TURN_PORT}", f"turn:{h}:{_TURN_PORT}?transport=tcp"]
     return {
@@ -342,6 +354,7 @@ def _ice_config(ws: WebSocket, peer_id: str) -> dict:
             {"urls": turn_urls, "username": username, "credential": credential},
         ],
         "ttl": ttl,
+        "expiresAt": expires_at,
     }
 
 
@@ -534,6 +547,13 @@ router = APIRouter()
 
 @router.websocket("/ws")
 async def signaling(websocket: WebSocket):
+    # Enforce explicit WebSocket Origin allowlist when configured (CSWSH defense).
+    if _ALLOWED_WS_ORIGINS:
+        origin = (websocket.headers.get("origin") or "").strip().rstrip("/").lower()
+        if origin not in _ALLOWED_WS_ORIGINS:
+            await websocket.close(code=_CLOSE_INVALID_REGISTER, reason="Origin not allowed.")
+            return
+
     # Reserve a slot before accept to refuse early under overload.
     if not await _REGISTRY.acquire():
         await websocket.close(code=_CLOSE_OVERLOADED, reason="Server at capacity.")
