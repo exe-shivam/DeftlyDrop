@@ -6,6 +6,7 @@ from api import signaling
 from api.analytics import router as analytics_router
 from api.auth import bootstrap_admin_from_env, router as auth_router
 from api.db import init_db
+from api.diagnostics import router as diagnostics_router
 from api.governance import configure_tickets, router as governance_router
 from api.history import router as history_router
 from api.middleware import RequestContextAndSecurityMiddleware
@@ -92,3 +93,4 @@ app.include_router(governance_router)
 app.include_router(history_router)
 app.include_router(webhooks_router)
 app.include_router(analytics_router)
+app.include_router(diagnostics_router)
