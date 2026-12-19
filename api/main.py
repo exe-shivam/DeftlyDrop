@@ -7,6 +7,7 @@ from api.analytics import router as analytics_router
 from api.auth import bootstrap_admin_from_env, router as auth_router
 from api.db import init_db
 from api.governance import configure_tickets, router as governance_router
+from api.history import router as history_router
 from api.middleware import RequestContextAndSecurityMiddleware
 from api.ratelimit import RateLimitMiddleware
 from api.signaling import router as signaling_router, registry_stats
@@ -88,5 +89,6 @@ app.include_router(signaling_router)
 app.include_router(auth_router)
 app.include_router(workspaces_router)
 app.include_router(governance_router)
+app.include_router(history_router)
 app.include_router(webhooks_router)
 app.include_router(analytics_router)
