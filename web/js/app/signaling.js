@@ -98,7 +98,14 @@ export class Signaling extends Emitter {
       return;
     }
     this.#ws = ws;
-    ws.onopen = () => ws.send(JSON.stringify({ type: 'register', id: this.#id, token: this.#token, v: PROTOCOL_VERSION }));
+    ws.onopen = () => {
+      const reg = { type: 'register', id: this.#id, token: this.#token, v: PROTOCOL_VERSION };
+      try {
+        const ticket = globalThis.sessionStorage?.getItem(`deftlydrop.ticket.${this.#id}`);
+        if (ticket) reg.ticket = ticket;
+      } catch { /* ignore storage restrictions */ }
+      ws.send(JSON.stringify(reg));
+    };
     ws.onmessage = (ev) => {
       let msg;
       try { msg = JSON.parse(ev.data); } catch { return; }

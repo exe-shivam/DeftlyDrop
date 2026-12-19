@@ -485,8 +485,6 @@ export class View {
   #syncThemeAssets() {
     const explicit = document.documentElement.getAttribute('data-theme');
     const dark = explicit ? explicit === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const v = $('comic').src.split('?')[1];
-    $('comic').src = `/assets/${dark ? 'comic-dark' : 'comic'}.png${v ? `?${v}` : ''}`;
     for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.content = dark ? '#212529' : '#ffffff';
     this.#drawQr(true); // the modules follow the theme's --qr color
   }

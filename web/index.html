@@ -4,18 +4,17 @@
   <meta charset="utf-8">
   <meta name="google" content="notranslate">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>FileSync · Send files to any device</title>
-  <meta name="description" content="Send files from one device to many, directly and privately, with no size limit and no accounts.">
+  <title>DeftlyDrop · Private peer-to-peer file transfer</title>
+  <meta name="description" content="Send files from one device to many, directly and privately, with post-quantum encryption and optional managed workspaces.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#212529" media="(prefers-color-scheme: dark)">
-  <meta property="og:title" content="FileSync">
-  <meta property="og:description" content="Send files from one device to many, directly and privately.">
+  <meta property="og:title" content="DeftlyDrop by Deftly Solutions">
+  <meta property="og:description" content="Private peer-to-peer file transfer with post-quantum encryption and managed workspaces.">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
-  <meta property="og:image" content="/assets/filesync.png?v=__APP_VERSION__">
-  <link rel="icon" type="image/png" href="/assets/icon.png?v=__APP_VERSION__">
-  <link rel="apple-touch-icon" href="/assets/icon.png?v=__APP_VERSION__">
+  <link rel="icon" type="image/svg+xml" href="/assets/deftlydrop.svg?v=__APP_VERSION__">
+  <link rel="apple-touch-icon" href="/assets/deftlydrop.svg?v=__APP_VERSION__">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preload" href="/assets/fonts/public-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/app.css?v=__APP_VERSION__">
@@ -77,6 +76,8 @@
   <a class="skip" href="#main">Skip to content</a>
 
   <nav class="topnav" aria-label="App">
+    <a class="nav-link" href="/workspace">Workspaces</a>
+    <span class="sep" aria-hidden="true">|</span>
     <button type="button" class="nav-link" id="theme-btn"><span id="theme-label">Auto</span></button>
     <span class="sep" aria-hidden="true">|</span>
     <button type="button" class="nav-link" id="about-btn" aria-controls="about-panel" aria-expanded="false">About</button>
@@ -86,16 +87,16 @@
     <header class="hero">
       <a class="brand" href="/" id="brand" title="Start a new room">
         <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-wifi"/></svg></span>
-        <span class="brand-name">FileSync</span>
+        <span class="brand-name">DeftlyDrop</span>
         <span class="version" id="version" hidden></span>
       </a>
-      <p class="tagline">Send files from one device to many in real time.</p>
+      <p class="tagline">Private peer-to-peer file transfer by Deftly Solutions.</p>
     </header>
 
     <div class="banners">
       <div class="banner warn" id="insecure-banner" hidden>
         <svg class="icon"><use href="#i-exclamation-triangle-fill"/></svg>
-        <p>This server uses plain HTTP, so large files are held in memory while they download. For large files, set up FileSync with HTTPS: see the <a href="https://github.com/polius/filesync#option-b--https-own-domain-recommended" target="_blank" rel="noopener">HTTPS guide</a>.</p>
+        <p>This server uses plain HTTP, so large files are held in memory while they download. For large files, set up DeftlyDrop with HTTPS: see the <a href="https://github.com/exe-shivam/DeftlyDrop#option-b--https-own-domain-recommended" target="_blank" rel="noopener">HTTPS guide</a>.</p>
         <button type="button" class="icon-btn" id="insecure-close" aria-label="Dismiss"><svg class="icon"><use href="#i-x-lg"/></svg></button>
       </div>
       <div class="banner info" id="conn-banner" role="status" hidden>
@@ -104,23 +105,19 @@
       </div>
     </div>
 
-    <noscript><section class="box panel"><p class="panel-title">FileSync needs JavaScript</p><p>Turn on JavaScript to send and receive files.</p></section></noscript>
+    <noscript><section class="box panel"><p class="panel-title">DeftlyDrop needs JavaScript</p><p>Turn on JavaScript to send and receive files.</p></section></noscript>
 
     <!-- About (replaces the page content while open, like v1) -->
     <section class="box panel about" id="about-panel" hidden aria-labelledby="about-title">
-      <h1 class="about-title" id="about-title">About</h1>
-      <p class="about-lead">Designed to work on any device, anywhere.</p>
+      <h1 class="about-title" id="about-title">About DeftlyDrop</h1>
+      <p class="about-lead">Private P2P transfer &amp; managed team workspaces by Deftly Solutions.</p>
       <hr>
-      <p>FileSync sends files from one device to many in real time. Open a room, share the link or QR code, and anyone who joins can send and receive files. No accounts, no installs, and no size limit.</p>
+      <p>DeftlyDrop sends files from one device to many in real time. Open a private room with zero accounts, or manage team quotas, expiration policies, templates, and audit logs in <a href="/workspace">Workspaces</a>.</p>
       <h2 class="about-sub"><svg class="icon"><use href="#i-layers"/></svg>Under the hood</h2>
       <p>Files travel directly between browsers over <a href="https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API" target="_blank" rel="noopener">WebRTC</a>, encrypted in transit. The server only helps devices find each other. When a direct path isn’t possible, an encrypted relay passes the data along without being able to read it.</p>
-      <p>Links shared from the room include a 256-bit security key after the <code>#</code>. Browsers never send that part to any server. FileSync mixes it into a post-quantum hybrid handshake (X-Wing: X25519 + ML-KEM-768), encrypts every file, file name and message with AES-256-GCM. Links without the key show a <strong>Room ID only</strong> status; that badge explains what it means. This is normal when you open your own room ID on another device or a trusted colleague shares it, but the host isn’t confirmed. The server only helps devices find each other.</p>
+      <p>Links shared from the room include a 256-bit security key after the <code>#</code>. Browsers never send that part to any server. DeftlyDrop mixes it into a post-quantum hybrid handshake (X-Wing: X25519 + ML-KEM-768) and encrypts every file, file name and message with AES-256-GCM. Links without the key show a <strong>Room ID only</strong> status; that badge explains what it means.</p>
       <p>Every file is checked with SHA-256 when it arrives, and interrupted transfers continue from where they stopped.</p>
-      <figure class="comic">
-        <img id="comic" src="/assets/comic.png?v=__APP_VERSION__" width="456" height="616" loading="lazy" alt="xkcd comic: sending a file in 2011 still means emailing, FTP or a USB stick, and early adopters are still figuring it out.">
-        <figcaption><a href="https://xkcd.com/949" target="_blank" rel="noopener">“File Transfer”</a> by Randall Munroe, xkcd, <a href="https://creativecommons.org/licenses/by-nc/2.5/" target="_blank" rel="noopener">CC BY-NC 2.5</a>.</figcaption>
-      </figure>
-      <p>Released under the MIT License. <a href="https://github.com/polius/filesync" target="_blank" rel="noopener">github.com/polius/filesync</a> · <a href="/test.html">Check my connection</a></p>
+      <p>Released under the MIT License (derived from FileSync by Pol Alzina). <a href="https://github.com/exe-shivam/DeftlyDrop" target="_blank" rel="noopener">github.com/exe-shivam/DeftlyDrop</a> · <a href="/test.html">Check my connection</a></p>
     </section>
 
     <!-- Joining a room -->
@@ -294,12 +291,12 @@
         <div class="verify-examples" id="verify-examples">
           <div class="verify-example">
             <span class="verify-example-label">Room ID only</span>
-            <code>https://filesync.example/abc-defg-hij</code>
+            <code>https://deftlydrop.example/abc-defg-hij</code>
             <span class="verify-example-note">Fine if you opened it yourself or someone you trust shared it.</span>
           </div>
           <div class="verify-example">
             <span class="verify-example-label ok">Full link</span>
-            <code>https://filesync.example/abc-defg-hij#UPqvySNSnCycnXrtlFONE-aGdTjLJsVbu_485f76INQ</code>
+            <code>https://deftlydrop.example/abc-defg-hij#UPqvySNSnCycnXrtlFONE-aGdTjLJsVbu_485f76INQ</code>
             <span class="verify-example-note">Recommended when someone you don’t know shares the link.</span>
           </div>
         </div>

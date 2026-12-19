@@ -66,5 +66,5 @@ export function zipEntryNamer() {
 
 export function bundleName(roomId, date = new Date()) {
   const day = date.toISOString().slice(0, 10);
-  return `filesync-${roomId}-${day}.zip`;
+  return `deftlydrop-${roomId}-${day}.zip`;
 }

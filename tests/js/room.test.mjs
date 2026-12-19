@@ -391,7 +391,7 @@ test('Download all saves one zip with folder paths and unique names', async () =
   await until(() => a.files.size === 3);
   await a.downloadAll();
   assert.equal(a.bundle.state, 'done');
-  assert.match(sinks[0].name, /^filesync-abc-defg-hij-\d{4}-\d{2}-\d{2}\.zip$/);
+  assert.match(sinks[0].name, /^deftlydrop-abc-defg-hij-\d{4}-\d{2}-\d{2}\.zip$/);
   for (const f of a.files.values()) assert.equal(f.status, 'done', 'each file is marked as downloaded');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fs-zip-'));
   const zip = path.join(dir, 'b.zip');
