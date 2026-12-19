@@ -1,11 +1,14 @@
 services:
-  filesync:
-    image: poliuscorp/filesync
-    container_name: filesync-app
+  deftlydrop:
+    build: ..
+    image: deftlysolutions/deftlydrop:latest
+    container_name: deftlydrop-app
     environment:
       - SECRET_FILE=/keys/secret
+      - DEFTLYDROP_DB_PATH=/data/deftlydrop.db
     volumes:
       - keys:/keys:ro
+      - deftlydrop_data:/data
     ports:
       - "80:80"
     depends_on:
@@ -17,7 +20,7 @@ services:
 
   coturn:
     image: coturn/coturn:4.19.2-alpine
-    container_name: filesync-coturn
+    container_name: deftlydrop-coturn
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
@@ -40,7 +43,7 @@ services:
           --denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff \
           --no-tls \
           --log-file=stdout \
-          --realm=${TURN_REALM:-filesync} \
+          --realm=${TURN_REALM:-deftlydrop} \
           --static-auth-secret="$$secret" \
           --listening-port=3478 \
           --min-port=50000 \
@@ -50,17 +53,17 @@ services:
     depends_on:
       init:
         condition: service_completed_successfully
-    # Host networking instead of ports: publishing 50000-50100 starts ~200 docker-proxy
-    # processes, which exhausts memory on small servers.
     network_mode: host
     restart: unless-stopped
 
   init:
-    image: poliuscorp/filesync
-    container_name: filesync-init
+    build: ..
+    image: deftlysolutions/deftlydrop:latest
+    container_name: deftlydrop-init
     command: python3 api/init_secret.py
     volumes:
       - keys:/keys
 
 volumes:
   keys:
+  deftlydrop_data:

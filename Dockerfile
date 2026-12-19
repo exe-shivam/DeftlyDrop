@@ -12,7 +12,7 @@ FROM python:3.15-alpine AS builder
 # Install build dependencies
 RUN apk add --no-cache --virtual .build-deps build-base libffi-dev musl-dev python3-dev
 
-WORKDIR /filesync
+WORKDIR /deftlydrop
 
 # Copy requirements
 COPY api/requirements.txt .
@@ -39,7 +39,7 @@ FROM python:3.15-alpine
 # Dependabot can't see.
 RUN apk upgrade --no-cache && apk add --no-cache nginx tini su-exec bash
 
-WORKDIR /filesync
+WORKDIR /deftlydrop
 
 # Never write .pyc at runtime.
 ENV PYTHONDONTWRITEBYTECODE=1
@@ -52,8 +52,10 @@ COPY nginx.conf /etc/nginx/http.d/default.conf
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 
 # Copy app code
-COPY api /filesync/api
-COPY --chown=nginx:nginx web /filesync/web
+COPY api /deftlydrop/api
+COPY --chown=nginx:nginx web /deftlydrop/web
+RUN mkdir -p /data && chown nginx:nginx /data
+ENV DEFTLYDROP_DB_PATH=/data/deftlydrop.db
 
 # Declared late so a version bump only invalidates the layers below.
 ARG VERSION=dev
@@ -64,7 +66,7 @@ ENV APP_VERSION=$VERSION
 # with changed assets still bust the browser cache. Files without the token are left alone.
 RUN token="$VERSION"; \
     if [ "$token" = dev ]; then token="dev-$(find web -type f | sort | tr "\n" "\0" | xargs -0 cat | sha256sum | cut -c1-8)"; fi; \
-    for f in web/index.html web/sw.js; do \
+    for f in web/index.html web/workspace.html web/sw.js; do \
         [ -f "$f" ] && sed -i "s|__APP_VERSION__|$token|g" "$f"; \
     done; true
 
