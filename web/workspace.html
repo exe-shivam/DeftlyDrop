@@ -12,6 +12,7 @@
   <script type="module" src="/js/workspace/app.js"></script>
 </head>
 <body>
+  <a class="skip-link" href="#ws-main">Skip to workspace content</a>
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="/">
@@ -27,7 +28,7 @@
     </div>
   </header>
 
-  <main class="container">
+  <main id="ws-main" class="container" tabindex="-1">
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <!-- Auth Panel -->
@@ -124,7 +125,10 @@
               <p><strong>Room ready:</strong> <code id="launch-room-id"></code></p>
               <a id="launch-room-link" class="btn primary" href="/">Open Encrypted Room</a>
             </div>
+          <div class="section-head">
             <h3>Recent Managed Rooms</h3>
+            <button type="button" class="btn ghost small" id="expire-stale-btn">Expire stale</button>
+          </div>
             <ul id="rooms-list" class="list"></ul>
           </section>
 
@@ -149,22 +153,31 @@
         </div>
 
         <div class="grid-two">
+          <!-- Transfer History Export -->
+          <section class="card" aria-labelledby="history-heading">
+            <div class="section-head">
+              <h2 id="history-heading">Transfer History</h2>
+              <a class="btn ghost small" id="export-csv-btn" href="#">Export CSV</a>
+            </div>
+            <p class="muted">Metadata only (counts, byte totals, status). Plaintext files and keys are never stored.</p>
+            <ul id="history-list" class="list"></ul>
+          </section>
+
           <!-- Webhooks -->
-          <section class="card">
-            <h2>SSRF-Protected Webhooks</h2>
+          <section class="card" aria-labelledby="webhooks-heading">
+            <h2 id="webhooks-heading">SSRF-Protected Webhooks</h2>
             <form id="webhook-form" class="row-inline">
-              <input type="url" id="webhook-url" required placeholder="https://hooks.example.com/deftlydrop">
+              <input type="url" id="webhook-url" aria-label="Webhook HTTPS URL" required placeholder="https://hooks.example.com/deftlydrop">
               <button type="submit" class="btn primary">Add Webhook</button>
             </form>
             <ul id="webhooks-list" class="list"></ul>
           </section>
-
-          <!-- Audit Log -->
-          <section class="card">
-            <h2>Administrator Audit Log</h2>
-            <ul id="audit-list" class="list"></ul>
-          </section>
         </div>
+
+        <section class="card" aria-labelledby="audit-heading">
+          <h2 id="audit-heading">Administrator Audit Log</h2>
+          <ul id="audit-list" class="list"></ul>
+        </section>
       </div>
     </section>
 

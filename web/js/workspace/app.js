@@ -56,11 +56,30 @@ async function loadWorkspaceDetails() {
   const ws = workspaces.find((w) => w.id === activeWsId);
   $('m-role').textContent = ws ? ws.role : '—';
 
-  const [analytics, rooms, members] = await Promise.all([
+  const [analytics, rooms, members, history] = await Promise.all([
     api(`/api/v1/workspaces/${activeWsId}/analytics`),
     api(`/api/v1/workspaces/${activeWsId}/rooms`),
     api(`/api/v1/workspaces/${activeWsId}/members`),
+    api(`/api/v1/workspaces/${activeWsId}/transfers?limit=8`),
   ]);
+
+  $('export-csv-btn').href = `/api/v1/workspaces/${activeWsId}/transfers?format=csv`;
+  const histList = $('history-list');
+  histList.replaceChildren();
+  for (const t of history.transfers) {
+    const li = document.createElement('li');
+    const left = document.createElement('span');
+    left.textContent = `${t.room_id} · ${t.file_count} file(s) · ${formatBytes(t.total_bytes)}`;
+    const right = document.createElement('code');
+    right.textContent = t.status;
+    li.append(left, right);
+    histList.append(li);
+  }
+  if (!history.transfers.length) {
+    const li = document.createElement('li');
+    li.textContent = 'No transfer metadata recorded yet.';
+    histList.append(li);
+  }
 
   $('m-transfers').textContent = String(analytics.summary.completed_transfers);
   $('m-rooms').textContent = String(analytics.summary.active_rooms);
@@ -190,6 +209,16 @@ async function boot() {
 
   $('new-ws-btn').addEventListener('click', () => $('ws-modal').showModal());
   $('ws-modal-cancel').addEventListener('click', () => $('ws-modal').close());
+  $('expire-stale-btn').addEventListener('click', async () => {
+    if (!activeWsId) return;
+    try {
+      const res = await api(`/api/v1/workspaces/${activeWsId}/rooms/expire-stale`, { method: 'POST' });
+      showToast(`Expired ${res.expired_count} stale room(s).`);
+      await loadWorkspaceDetails();
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
   $('ws-modal-form').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     try {
