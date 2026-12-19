@@ -1,9 +1,10 @@
-# Third-party notices
+# Third-Party Notices
 
-FileSync includes the following third-party components.
+DeftlyDrop (a derivative of [FileSync](https://github.com/polius/FileSync) by Pol Alzina) includes the following third-party components:
 
 | Component | Version | License | Where |
 |---|---|---|---|
+| [FileSync](https://github.com/polius/FileSync) (upstream base) | `v.5.3.0` (`39657b70`) | MIT (`Copyright (c) 2025-2026 Pol Alzina`) | Core P2P engine, signaling & UI base |
 | [uqr](https://github.com/unjs/uqr) (based on Project Nayuki's QR Code generator) | 0.1.3 | MIT | `web/js/vendors/uqr.js` |
 | [client-zip](https://github.com/Touffy/client-zip) | 2.x | MIT | `web/js/vendors/client-zip.min.js` |
 | [noble-post-quantum](https://github.com/paulmillr/noble-post-quantum) | 0.8.0 | MIT | `web/js/vendors/pq.js` |
@@ -13,8 +14,7 @@ FileSync includes the following third-party components.
 | [Bootstrap Icons](https://icons.getbootstrap.com) (icon paths in the SVG sprite) | 1.11.3 | MIT | `web/index.html` |
 | [Public Sans](https://github.com/uswds/public-sans) | Google Fonts v21 (Fontsource 5.3.0) | SIL Open Font License 1.1 | `web/assets/fonts/public-sans-*.woff2` |
 | [Acme](https://fonts.google.com/specimen/Acme) | 1.x | SIL Open Font License 1.1 | `web/assets/fonts/acme-latin.woff2` |
-| [xkcd #949 "File Transfer"](https://xkcd.com/949) by Randall Munroe | | CC BY-NC 2.5 | `web/assets/comic*.png` |
 
-The container image also runs [nginx](https://nginx.org) (BSD-2-Clause), [Python](https://www.python.org) (PSF), [FastAPI](https://fastapi.tiangolo.com) (MIT), [Uvicorn](https://www.uvicorn.org) (BSD-3-Clause) and [tini](https://github.com/krallin/tini) (MIT). The compose files run [coturn](https://github.com/coturn/coturn) (BSD-3-Clause) and, for HTTPS, [Caddy](https://caddyserver.com) (Apache-2.0).
+## Removed Non-Commercial Assets
 
-The xkcd comic is licensed for non-commercial use. If you run FileSync commercially, remove `web/assets/comic*.png` and the comic from `web/index.html`.
+Upstream `web/assets/comic.png` and `web/assets/comic-dark.png` (xkcd #949, CC BY-NC 2.5) were removed for commercial license compatibility.
