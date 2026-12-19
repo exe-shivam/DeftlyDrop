@@ -60,6 +60,13 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # Ensure removed non-commercial CC BY-NC comic assets never return.
+      - name: Verify no CC-BY-NC comic assets
+        run: |
+          if ls web/assets/comic*.png >/dev/null 2>&1; then
+            echo "::error::Non-commercial comic assets must not be included in DeftlyDrop"
+            exit 1
+          fi
       # The frontend ships unbundled, so a syntax error would only surface in a browser.
       - name: Syntax-check web JS
         run: find web -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
