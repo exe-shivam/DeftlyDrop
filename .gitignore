@@ -3,3 +3,8 @@ __pycache__/
 node_modules/
 .coverage
 coverage/
+.venv/
+data/
+*.db
+*.db-wal
+*.db-shm
