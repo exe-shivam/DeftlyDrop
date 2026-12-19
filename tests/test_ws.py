@@ -102,7 +102,7 @@ class TestRegisterHappyPath:
             assert set(msg) == {"type", "id", "version", "ice"}
             assert msg["id"] == "peer-1"
             assert msg["version"] == client.app.version
-            assert set(msg["ice"]) == {"iceServers", "ttl"}
+            assert set(msg["ice"]) == {"iceServers", "ttl", "expiresAt"}
             assert msg["ice"]["ttl"] == signaling._TURN_TTL_SECONDS
 
     def test_ice_servers_default_to_client_host(self, client):
@@ -363,7 +363,7 @@ class TestRelay:
             alice.send_json({"type": "ice"})
             msg = alice.receive_json()
             assert msg["type"] == "ice"
-            assert set(msg) == {"type", "iceServers", "ttl"}
+            assert set(msg) == {"type", "iceServers", "ttl", "expiresAt"}
             turn = msg["iceServers"][1]
             assert turn["username"].endswith(":alice")
             assert turn["credential"] == _expected_credential(turn["username"])
