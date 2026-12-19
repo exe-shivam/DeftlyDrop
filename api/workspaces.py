@@ -357,6 +357,59 @@ async def accept_invitation(
     return {"workspace_id": inv["workspace_id"], "role": inv["role"]}
 
 
+class UpdateMemberRoleRequest(BaseModel):
+    role: str = Field(..., pattern="^(admin|member|viewer)$")
+
+
+@router.patch("/{workspace_id}/members/{member_user_id}/role")
+async def update_member_role(
+    workspace_id: str,
+    member_user_id: str,
+    payload: UpdateMemberRoleRequest,
+    request: Request,
+    user: AuthUser = Depends(require_user),
+):
+    """Promote or demote a workspace member while preventing privilege escalation."""
+    actor_role = require_workspace_role(workspace_id, user, "admin")
+    if ROLE_RANK[payload.role] >= ROLE_RANK[actor_role] and actor_role != "owner":
+        raise HTTPException(
+            status_code=403,
+            detail="Only workspace owners may assign the admin role.",
+        )
+    with get_conn() as conn:
+        target = conn.execute(
+            "SELECT role FROM workspace_members WHERE workspace_id = ? AND user_id = ?",
+            (workspace_id, member_user_id),
+        ).fetchone()
+        if not target:
+            raise HTTPException(status_code=404, detail="Member not found.")
+        if target["role"] == "owner":
+            raise HTTPException(status_code=400, detail="Workspace owner role cannot be modified.")
+        if target["role"] == "admin" and actor_role != "owner":
+            raise HTTPException(status_code=403, detail="Only workspace owner can modify an admin's role.")
+        conn.execute(
+            "UPDATE workspace_members SET role = ? WHERE workspace_id = ? AND user_id = ?",
+            (payload.role, workspace_id, member_user_id),
+        )
+        # Clamp any existing API tokens belonging to the user so demotion takes effect immediately.
+        conn.execute(
+            "UPDATE api_tokens SET role = ? WHERE workspace_id = ? AND user_id = ? AND "
+            "CASE role WHEN 'admin' THEN 3 WHEN 'member' THEN 2 ELSE 1 END > ?",
+            (payload.role, workspace_id, member_user_id, ROLE_RANK[payload.role]),
+        )
+
+    record_audit_event(
+        action="workspace.member_role_updated",
+        workspace_id=workspace_id,
+        actor_id=user.id,
+        target_type="user",
+        target_id=member_user_id,
+        ip_address=_client_ip(request),
+        details={"previous_role": target["role"], "new_role": payload.role},
+    )
+    return {"user_id": member_user_id, "role": payload.role}
+
+
 @router.delete("/{workspace_id}/members/{member_user_id}")
 async def remove_member(
     workspace_id: str,
