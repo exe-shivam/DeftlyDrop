@@ -3,7 +3,13 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from api import signaling
+from api.analytics import router as analytics_router
+from api.auth import bootstrap_admin_from_env, router as auth_router
+from api.db import init_db
+from api.governance import configure_tickets, router as governance_router
 from api.signaling import router as signaling_router, registry_stats
+from api.webhooks import router as webhooks_router
+from api.workspaces import router as workspaces_router
 
 # SECRET_KEY signs the TURN HMAC credentials handed out over the signaling socket. The
 # env var wins (docker run, CI, dev); the compose files instead set SECRET_FILE, pointing
@@ -34,14 +40,20 @@ SECRET_KEY = load_secret()
 
 # Registry stats (peer and connection counts) are operational detail, not something to
 # hand every visitor; opt in for monitoring.
-_EXPOSE_STATS = os.getenv("FILESYNC_EXPOSE_STATS") == "1"
+_EXPOSE_STATS = (
+    os.getenv("DEFTLYDROP_EXPOSE_STATS") == "1"
+    or os.getenv("FILESYNC_EXPOSE_STATS") == "1"
+)
 
-# Init FastAPI. The interactive docs and OpenAPI schema are off: the HTTP surface is just
-# /api/health, and the schema would only map the attack surface for a scanner.
-# nginx forwards /api/ unchanged, so routes carry the prefix themselves (FastAPI's
-# root_path parameter is deprecated).
-app = FastAPI(title='FileSync API', version=load_version(),
+# Init FastAPI. The interactive docs and OpenAPI schema are off: the HTTP surface is
+# minimal, and the schema would only map the attack surface for a scanner.
+app = FastAPI(title='DeftlyDrop API', version=load_version(),
               docs_url=None, redoc_url=None, openapi_url=None)
+
+# Initialize SQLite persistence for optional Mode B (Managed Workspaces) and ticket signing.
+init_db()
+bootstrap_admin_from_env()
+configure_tickets(SECRET_KEY)
 
 # The signaling socket signs TURN credentials and reports the version on 'registered'.
 signaling.configure(secret_key=SECRET_KEY, version=app.version)
@@ -66,6 +78,10 @@ async def health_check():
         return {"status": "ok", **registry_stats()}
     return {"status": "ok"}
 
-# Mount WebRTC signaling routes (/ws). Implementation lives in api/signaling.py.
-# TURN credentials and the app version travel over that socket (see 'registered').
+# Mount WebRTC signaling routes (/ws) and Mode B workspace/governance APIs.
 app.include_router(signaling_router)
+app.include_router(auth_router)
+app.include_router(workspaces_router)
+app.include_router(governance_router)
+app.include_router(webhooks_router)
+app.include_router(analytics_router)
